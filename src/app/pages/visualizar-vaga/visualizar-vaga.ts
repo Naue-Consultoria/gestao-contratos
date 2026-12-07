@@ -399,10 +399,13 @@ export class VisualizarVagaComponent implements OnInit {
     try {
       const response = await firstValueFrom(this.userService.getAll());
       const usersList = response.users || response || [];
-      this.entrevistadores = usersList.map((user: any) => ({
-        id: user.id,
-        name: user.name
-      }));
+      this.entrevistadores = usersList
+        .filter((user: any) => user.is_active)
+        .map((user: any) => ({
+          id: user.id,
+          name: user.name
+        }))
+        .sort((a: any, b: any) => a.name.localeCompare(b.name, 'pt-BR'));
     } catch (error) {
       console.error('Erro ao carregar entrevistadores:', error);
       this.entrevistadores = [];

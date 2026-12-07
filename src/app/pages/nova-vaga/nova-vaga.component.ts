@@ -147,10 +147,13 @@ export class NovaVagaComponent implements OnInit {
       next: (response: any) => {
         // O backend retorna { users: [] }
         const usersList = response.users || response || [];
-        this.usuarios = usersList.map((user: any) => ({
-          id: user.id,
-          nome: user.name
-        }));
+        this.usuarios = usersList
+          .filter((user: any) => user.is_active)
+          .map((user: any) => ({
+            id: user.id,
+            nome: user.name
+          }))
+          .sort((a: any, b: any) => a.nome.localeCompare(b.nome, 'pt-BR'));
         console.log('Usuários carregados:', this.usuarios);
       },
       error: (error: any) => {
