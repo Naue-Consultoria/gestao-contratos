@@ -262,8 +262,9 @@ export class ContractFormComponent implements OnInit {
       const response = await firstValueFrom(this.userService.getUsers());
       if (response && response.users) {
         this.allUsers = response.users
-          .filter((user) => user.id !== this.currentUserId)
-          .map((user) => ({ id: user.id, name: user.name, email: user.email }));
+          .filter((user) => user.id !== this.currentUserId && user.is_active)
+          .map((user) => ({ id: user.id, name: user.name, email: user.email }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
       }
     } catch (error) {
       console.error('❌ Error loading users:', error);

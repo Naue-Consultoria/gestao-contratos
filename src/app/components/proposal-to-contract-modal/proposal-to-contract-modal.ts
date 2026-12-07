@@ -129,11 +129,14 @@ export class ProposalToContractModalComponent implements OnInit, OnChanges {
   async loadUsers() {
     try {
       const response = await firstValueFrom(this.userService.getUsers());
-      this.allUsers = response.users.map(user => ({
-        id: user.id,
-        name: user.name,
-        email: user.email
-      }));
+      this.allUsers = response.users
+        .filter(user => user.is_active)
+        .map(user => ({
+          id: user.id,
+          name: user.name,
+          email: user.email
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     } catch (error) {
       console.error('Error loading users:', error);
     }

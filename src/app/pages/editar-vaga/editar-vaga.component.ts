@@ -27,6 +27,8 @@ export class EditarVagaComponent implements OnInit {
   // Lists for dropdowns
   clientes: any[] = [];
   usuarios: any[] = [];
+  private todosUsuarios: any[] = [];
+  private usuarioAtualId: number | null = null;
 
   tipoCargoOptions = [
     { value: 'administrativo', label: 'Administrativo' },
@@ -140,6 +142,9 @@ export class EditarVagaComponent implements OnInit {
         impostoEstado: vagaData.imposto_estado || 0
       });
 
+      this.usuarioAtualId = vagaData.user_id ?? null;
+      this.montarListaUsuarios();
+
       this.isLoading = false;
     } catch (error) {
       console.error('Erro ao carregar dados da vaga:', error);
@@ -168,14 +173,23 @@ export class EditarVagaComponent implements OnInit {
     });
   }
 
+  // Mostra só usuários ativos, em ordem alfabética. A consultora já vinculada
+  // à vaga continua na lista mesmo desativada, para o campo não ficar em branco.
+  private montarListaUsuarios() {
+    this.usuarios = this.todosUsuarios
+      .filter((user: any) => user.is_active || user.id == this.usuarioAtualId)
+      .map((user: any) => ({
+        id: user.id,
+        nome: user.name
+      }))
+      .sort((a: any, b: any) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+
   loadUsuarios() {
     this.userService.getAll().subscribe({
       next: (response: any) => {
-        const usersList = response.users || response || [];
-        this.usuarios = usersList.map((user: any) => ({
-          id: user.id,
-          nome: user.name
-        }));
+        this.todosUsuarios = response.users || response || [];
+        this.montarListaUsuarios();
       },
       error: (error: any) => {
         console.error('Erro ao carregar usuários:', error);
