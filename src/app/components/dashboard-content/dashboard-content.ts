@@ -782,7 +782,11 @@ export class DashboardContentComponent implements OnInit, AfterViewInit, OnDestr
     const textColor = isDarkMode ? '#e5e7eb' : '#374151';
     const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 59, 43, 0.08)';
 
-    const { Chart } = await import('chart.js');
+    // Registrar aqui também: loadChartData chama este método direto, e com as
+    // rotas carregadas sob demanda o chart.js/auto não está mais no bundle
+    // inicial para registrar as escalas antes (register é idempotente).
+    const { Chart, registerables } = await import('chart.js');
+    Chart.register(...registerables);
     this.contractsChart = new Chart(ctx, {
       type: 'line',
       data: this.monthlyContractsData,
