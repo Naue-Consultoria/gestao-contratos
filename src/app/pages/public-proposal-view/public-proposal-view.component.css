@@ -43,7 +43,7 @@ html {
 
 /* === HERO SECTION === */
 .hero-section {
-  background: url('/hero.png') no-repeat center center;
+  background: url('/hero.jpg') no-repeat center center;
   background-size: cover;
   padding: 0;
   position: relative;
