@@ -147,7 +147,38 @@ export class DashboardContentComponent implements OnInit, AfterViewInit, OnDestr
     }
   }
 
+  // Gráfico, estatísticas e atividades usam a mesma lista; antes cada um
+  // disparava seu próprio GET (3 chamadas iguais em paralelo). Agora as
+  // funções compartilham a mesma requisição durante um carregamento.
+  private contractsRequest?: ReturnType<typeof this.loadContractsOnce>;
+  private vagasRequest?: ReturnType<typeof this.loadVagasOnce>;
+
+  private loadContractsOnce() {
+    return this.contractService.getContracts().toPromise();
+  }
+
+  private loadVagasOnce() {
+    return this.vagaService.getAll().toPromise();
+  }
+
+  private fetchContracts() {
+    if (!this.contractsRequest) {
+      this.contractsRequest = this.loadContractsOnce();
+    }
+    return this.contractsRequest;
+  }
+
+  private fetchVagas() {
+    if (!this.vagasRequest) {
+      this.vagasRequest = this.loadVagasOnce();
+    }
+    return this.vagasRequest;
+  }
+
   private async loadDashboardData() {
+    // Novo carregamento sempre busca dados atualizados
+    this.contractsRequest = undefined;
+    this.vagasRequest = undefined;
     try {
       if (this.authService.isAdmin() || this.authService.isAdminGerencial()) {
         await Promise.all([
@@ -195,7 +226,7 @@ export class DashboardContentComponent implements OnInit, AfterViewInit, OnDestr
       console.log('👔 Carregando dados de R&S...');
 
       // Carregar estatísticas de vagas
-      const vagasData = await this.vagaService.getAll().toPromise();
+      const vagasData = await this.fetchVagas();
       const vagas = vagasData?.data || [];
 
       // Calcular estatísticas
@@ -277,15 +308,15 @@ export class DashboardContentComponent implements OnInit, AfterViewInit, OnDestr
 
       if (this.authService.isAdmin() || this.authService.isAdminGerencial()) {
         // Para admin e admin_gerencial, carregar dados de todos os contratos como antes
-        const response = await this.contractService.getContracts().toPromise();
+        const response = await this.fetchContracts();
         this.generateChartData(response?.contracts || []);
       } else if (this.authService.isConsultorRS()) {
         // Para Consultor R&S, carregar dados de vagas
-        const vagasData = await this.vagaService.getAll().toPromise();
+        const vagasData = await this.fetchVagas();
         this.generateVagasChartData(vagasData?.data || []);
       } else {
         // Para usuários normais, carregar dados apenas dos seus contratos
-        const response = await this.contractService.getContracts().toPromise();
+        const response = await this.fetchContracts();
         const userContracts = response?.contracts || [];
         this.generateUserChartData(userContracts);
       }
@@ -352,7 +383,7 @@ export class DashboardContentComponent implements OnInit, AfterViewInit, OnDestr
   private async loadUserActivities() {
     try {
       // Buscar contratos do usuário primeiro
-      const response = await this.contractService.getContracts().toPromise();
+      const response = await this.fetchContracts();
       const userContracts = response?.contracts || [];
       const userActivities: Activity[] = [];
 
@@ -392,7 +423,7 @@ export class DashboardContentComponent implements OnInit, AfterViewInit, OnDestr
 
   private async loadVagasActivities() {
     try {
-      const vagasData = await this.vagaService.getAll().toPromise();
+      const vagasData = await this.fetchVagas();
       const vagas = vagasData?.data || [];
 
       console.log('🔍 Debug - Vagas recebidas:', vagas);
@@ -989,7 +1020,7 @@ export class DashboardContentComponent implements OnInit, AfterViewInit, OnDestr
       console.log('👤 Carregando dados específicos do usuário...');
 
       // Buscar apenas contratos vinculados ao usuário logado
-      const response = await this.contractService.getContracts().toPromise();
+      const response = await this.fetchContracts();
       const userContracts = response?.contracts || [];
 
       // Calcular estatísticas baseadas nos contratos do usuário

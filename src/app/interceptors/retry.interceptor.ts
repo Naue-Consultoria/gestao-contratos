@@ -1,7 +1,7 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { throwError, timer, EMPTY } from 'rxjs';
-import { catchError, retryWhen, mergeMap } from 'rxjs/operators';
+import { catchError, retryWhen, mergeMap, tap } from 'rxjs/operators';
 
 // Circuit Breaker global para controlar sobrecarga do servidor
 class CircuitBreaker {
@@ -31,7 +31,8 @@ class CircuitBreaker {
   }
 
   recordSuccess(): void {
-    this.failureCount = Math.max(0, this.failureCount - 1);
+    // Falhas "consecutivas": qualquer resposta OK zera o contador
+    this.failureCount = 0;
   }
 
   reset(): void {
@@ -66,14 +67,18 @@ export const retryInterceptor: HttpInterceptorFn = (req, next) => {
 
   const maxRetries = 2; // Reduzido de 3 para 2 tentativas
 
+  // Só repetir requisições idempotentes. Repetir POST/PUT/PATCH/DELETE após
+  // timeout/5xx pode duplicar registros (o servidor pode ter processado).
+  const isIdempotent = req.method === 'GET' || req.method === 'HEAD';
+
   // Calcular delay baseado no tipo de erro - delays mais conservadores
   const getRetryDelay = (error: HttpErrorResponse, attemptIndex: number): number => {
     if (error.status === 429) {
-      // Para 429, usar backoff mais longo: 5s, 15s
-      return [5000, 15000][attemptIndex] || 30000;
+      // Para 429: 2s (antes 5s + 15s, o que deixava a tela "travada" até 20s)
+      return [2000, 4000][attemptIndex] || 4000;
     }
-    // Para outros erros, backoff moderado: 2s, 4s
-    return [2000, 4000][attemptIndex] || 8000;
+    // Para outros erros: 1s, 2s (antes 2s, 4s)
+    return [1000, 2000][attemptIndex] || 2000;
   };
 
   // Verificar se é um erro que vale a pena tentar novamente
@@ -87,7 +92,8 @@ export const retryInterceptor: HttpInterceptorFn = (req, next) => {
       }
     }
     
-    return attemptIndex < maxRetries &&
+    return isIdempotent &&
+           attemptIndex < maxRetries &&
            isResourceError(error) &&
            (error.status === 0 || error.status === 429 || error.status >= 500);
   };
@@ -104,6 +110,14 @@ export const retryInterceptor: HttpInterceptorFn = (req, next) => {
   };
 
   return next(req).pipe(
+    // Resposta bem-sucedida: servidor está respondendo, zera o contador.
+    // (Antes, sucesso nunca era registrado e o circuito abria após 5 falhas
+    // acumuladas ao longo da sessão inteira.)
+    tap(event => {
+      if (event.type === HttpEventType.Response) {
+        circuitBreaker.recordSuccess();
+      }
+    }),
     retryWhen(errors =>
       errors.pipe(
         mergeMap((error, index) => {
