@@ -329,7 +329,7 @@
                     <button
                       *ngIf="proposal.raw.status !== 'signed' && proposal.raw.status !== 'converted'"
                       class="dropdown-item"
-                      (click)="editProposal(proposal.id); closeDropdown()"
+                      (click)="$event.stopPropagation(); editProposal(proposal.id); closeDropdown()"
                     >
                       <i class="fas fa-edit"></i>
                       <span>Editar</span>

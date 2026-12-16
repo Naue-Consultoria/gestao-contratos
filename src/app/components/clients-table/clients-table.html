@@ -151,14 +151,14 @@
                   <div class="dropdown-menu" *ngIf="dropdownOpen === client.id">
                     <button 
                       class="dropdown-item" 
-                      (click)="viewClient(client.id); closeDropdown()"
+                      (click)="$event.stopPropagation(); viewClient(client.id); closeDropdown()"
                       title="Ver Detalhes">
                       <i class="fas fa-eye"></i>
                       Ver Cliente
                     </button>
                     <button 
                       class="dropdown-item" 
-                      (click)="editClient(client.id); closeDropdown()"
+                      (click)="$event.stopPropagation(); editClient(client.id); closeDropdown()"
                       title="Editar">
                       <i class="fas fa-edit"></i>
                       Editar
